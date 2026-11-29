@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Series de Fourier · Unidad 5</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<style>
+:root{
+  --paper:#f4efe5; --paper2:#ebe4d6; --ink:#1d1a16; --muted:#6d6558; --rule:#d6ccba;
+  --accent:#c4421a; --blue:#1f4f8f; --green:#2e6b4c; --gold:#b7861f;
+  --dark:#191713; --dark-ink:#efe8da;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0f0e0b;overflow:hidden}
+body{font-family:"Source Sans 3",system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#deck{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:center center;overflow:hidden;background:var(--paper)}
+.slide{position:absolute;inset:0;background:var(--paper);padding:62px 84px 70px;visibility:hidden;overflow:hidden;font-size:23px;line-height:1.42}
+.slide.active,.slide.leaving{visibility:visible}
+.slide.active{z-index:2}.slide.leaving{z-index:1}
+.slide.dark{background:var(--dark);color:var(--dark-ink)}
+.slide.tint{background:var(--paper2)}
+
+/* ---------- transiciones ---------- */
+.slide.in-push{animation:inPush .75s cubic-bezier(.22,.8,.2,1) both}
+.slide.out-push{animation:outPush .75s cubic-bezier(.22,.8,.2,1) both}
+@keyframes inPush{from{transform:translateX(calc(var(--d)*100%))}to{transform:none}}
+@keyframes outPush{to{transform:translateX(calc(var(--d)*-35%));filter:brightness(.7)}}
+.slide.in-rise{animation:inRise .7s cubic-bezier(.2,.7,.2,1) both}
+.slide.out-rise{animation:outRise .5s ease both}
+@keyframes inRise{from{opacity:0;transform:translateY(calc(var(--d)*48px))}to{opacity:1;transform:none}}
+@keyframes outRise{to{opacity:0;transform:scale(.97)}}
+.slide.in-zoom{animation:inZoom .8s cubic-bezier(.2,.7,.2,1) both}
+.slide.out-zoom{animation:outZoom .6s ease both}
+@keyframes inZoom{from{opacity:0;transform:scale(1.12);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes outZoom{to{opacity:0;transform:scale(.9)}}
+.slide.in-wipe{animation:inWipe .8s cubic-bezier(.65,0,.25,1) both}
+.slide.in-wipe.back{animation-name:inWipeB}
+.slide.out-wipe{animation:hold .8s both}
+@keyframes inWipe{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0 0 0 0)}}
+@keyframes inWipeB{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes hold{to{opacity:1}}
+
+/* entrada escalonada del contenido */
+.active .cascade>*{animation:cas .7s cubic-bezier(.2,.7,.2,1) both}
+.active .cascade>*:nth-child(2){animation-delay:.12s}.active .cascade>*:nth-child(3){animation-delay:.24s}
+.active .cascade>*:nth-child(4){animation-delay:.36s}.active .cascade>*:nth-child(5){animation-delay:.48s}
+.active .cascade>*:nth-child(6){animation-delay:.6s}
+@keyframes cas{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+/* pasos (se revelan con →) */
+.step{opacity:0;transform:translateY(14px);transition:opacity .45s ease,transform .45s cubic-bezier(.2,.7,.2,1)}
+.step.shown{opacity:1;transform:none}
+.steps .step{position:relative}
+.steps .step.current::before{content:"";position:absolute;left:-22px;top:.35em;bottom:.35em;width:3px;background:var(--accent);border-radius:2px}
+
+/* ---------- tipografía ---------- */
+h1,h2,h3{font-family:"Fraunces",Georgia,serif;font-weight:600;margin:0;letter-spacing:-.01em;line-height:1.08}
+h2{font-size:46px;margin-bottom:22px}
+h3{font-size:27px;margin-bottom:8px}
+p{margin:0 0 14px}
+.kicker{font-family:"JetBrains Mono",monospace;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+.kicker .katex{text-transform:none;letter-spacing:0}
+.mono{font-family:"JetBrains Mono",monospace}
+.muted{color:var(--muted)}
+.small{font-size:19px}
+.tiny{font-size:16px}
+.acc{color:var(--accent)}.blu{color:var(--blue)}.grn{color:var(--green)}
+em{font-style:italic}
+.hl{background:linear-gradient(transparent 60%,#f2c9a8 60%);padding:0 2px}
+.dark .muted{color:#a69d8c}
+.katex{font-size:1.06em}
+.big .katex-display>.katex{font-size:1.35em}
+.katex-display{margin:.5em 0}
+
+.cols{display:grid;gap:56px;align-items:start}
+.c2{grid-template-columns:1fr 1fr}.c-l{grid-template-columns:1.25fr 1fr}.c-r{grid-template-columns:1fr 1.3fr}
+.rule-l{border-left:1px solid var(--rule);padding-left:34px}
+.steps{padding-left:22px}
+.steps .katex-display>.katex{text-align:left;padding-left:6px}
+.steps .step{margin-bottom:10px}
+.lbl{font-family:"JetBrains Mono",monospace;font-size:13px;letter-spacing:.04em;color:var(--muted);display:block;margin-bottom:2px}
+.note{font-size:18px;color:var(--muted);border-top:1px solid var(--rule);padding-top:10px;margin-top:10px}
+canvas{display:block}
+.cap{font-size:16px;color:var(--muted);margin-top:6px}
+.legend>span{display:inline-flex;align-items:center;gap:6px;margin-right:16px;font-size:16px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px}
+
+/* controles */
+.ctrl{display:flex;align-items:center;gap:14px;font-family:"JetBrains Mono",monospace;font-size:16px;margin-top:10px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:260px;height:4px;background:var(--rule);border-radius:2px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);cursor:pointer;border:3px solid var(--paper)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer;border:3px solid var(--paper)}
+.seg{display:inline-flex;gap:4px}
+.seg button{font:inherit;font-size:15px;background:none;border:0;border-bottom:2px solid transparent;padding:3px 7px;cursor:pointer;color:var(--muted)}
+.seg button.on{color:var(--ink);border-bottom-color:var(--accent)}
+.dark .seg button.on{color:var(--dark-ink)}
+
+/* HUD */
+#bar{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);z-index:20;transition:width .6s cubic-bezier(.2,.7,.2,1)}
+#count{position:absolute;right:26px;bottom:16px;z-index:20;font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--muted);letter-spacing:.08em}
+#hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(20,18,14,.85);color:#eee6d6;font:14px "JetBrains Mono",monospace;padding:8px 14px;border-radius:6px;z-index:50;transition:opacity .8s}
+#hint.gone{opacity:0;pointer-events:none}
+
+/* --- piezas específicas --- */
+.divider{display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:90px}
+.divider .num{font-family:"Fraunces",serif;font-weight:800;font-size:300px;line-height:.8;letter-spacing:-.04em;color:var(--accent);position:absolute;right:70px;top:70px;opacity:.95}
+.divider h1{font-size:78px;max-width:760px}
+.divider p{font-size:26px;max-width:640px;margin-top:18px}
+.agenda-row{display:grid;grid-template-columns:120px 1fr;gap:20px;padding:22px 0;border-top:1px solid var(--rule)}
+.agenda-row:last-child{border-bottom:1px solid var(--rule)}
+.agenda-row b{font-family:"Fraunces",serif;font-size:52px;font-weight:600;color:var(--accent);line-height:1}
+.agenda-row h3{font-size:32px}
+.fig-portrait{width:250px;filter:sepia(.25) contrast(1.05);border-radius:2px}
+.formula-hero{font-size:30px;text-align:center;margin:18px 0 26px}
+.coef{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;text-align:center}
+.coef div{font-size:21px}
+.tbl{border-collapse:collapse;font-size:19px}
+.tbl td,.tbl th{padding:6px 14px;border-bottom:1px solid var(--rule);text-align:center}
+.tbl th{font-family:"JetBrains Mono",monospace;font-size:13px;letter-spacing:.08em;color:var(--muted);font-weight:400;text-transform:uppercase}
+.readout{font-family:"JetBrains Mono",monospace;font-size:17px}
+.refs li{margin-bottom:16px;font-size:20px}
+.refs{padding-left:22px}
+</style>
+</head>
+<body>
+<div id="deck">
+
+<!-- 1 PORTADA -->
+<section class="slide dark" data-id="title" data-tr="zoom">
+  <div style="position:absolute;left:84px;top:96px;width:560px" class="cascade">
+    <div class="kicker">Ecuaciones diferenciales · Unidad 5</div>
+    <h1 style="font-size:96px;font-weight:800;line-height:.95">Series de<br>Fourier</h1>
+    <p style="font-size:25px;margin-top:28px;color:#cfc6b4;max-width:480px">Cómo descomponer una función en una suma de ondas sencillas.</p>
+    <p class="mono" style="font-size:15px;color:#a69d8c;margin-top:70px;line-height:1.8">Equipo: ____________________<br>Fecha: ____________________</p>
+  </div>
+  <canvas id="cvTitle" data-w="620" data-h="560" style="position:absolute;right:30px;top:80px"></canvas>
+</section>
+
+<!-- 2 RUTA -->
+<section class="slide" data-tr="push">
+  <div class="kicker">Ruta de la exposición</div>
+  <h2>Tres pasos, de lo abstracto a lo concreto</h2>
+  <div class="cascade" style="margin-top:30px">
+    <div class="agenda-row"><b>5.1</b><div><h3>Teoría preliminar</h3><span class="muted">Producto interno, funciones ortogonales, norma y la serie de Fourier generalizada.</span></div></div>
+    <div class="agenda-row"><b>5.2</b><div><h3>Series de Fourier</h3><span class="muted">Coeficientes $a_0,\ a_n,\ b_n$, convergencia y extensión periódica.</span></div></div>
+    <div class="agenda-row"><b>5.3</b><div><h3>Series de cosenos, senos y de medio intervalo</h3><span class="muted">Funciones pares e impares, fenómeno de Gibbs y desarrollos en $(0,L)$.</span></div></div>
+  </div>
+</section>
+
+<!-- 3 MOTIVACIÓN -->
+<section class="slide" data-id="motiv" data-tr="rise">
+  <div class="cols" style="grid-template-columns:250px 1fr;gap:50px">
+    <div>
+      <img class="fig-portrait" src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/aa/Fourier2.jpg/500px-Fourier2.jpg" alt="Retrato de Joseph Fourier" onerror="this.style.display='none'">
+      <div class="cap">Joseph Fourier (1768–1830). Imagen: Wikimedia Commons, dominio público.</div>
+    </div>
+    <div>
+      <div class="kicker">Un poco de historia</div>
+      <h2 style="font-size:40px">“Cualquier” función, hecha de senos y cosenos</h2>
+      <p class="small">Estudiando cómo se propaga el calor en una barra, Fourier afirmó que una función definida en un intervalo puede escribirse como una suma infinita de senos y cosenos. Lo publicó en <em>Théorie analytique de la chaleur</em> (1822). Matemáticos como Lagrange dudaron de la idea; hoy es la base del análisis de señales.</p>
+      <canvas id="cvMotiv" data-w="640" data-h="230"></canvas>
+      <div class="readout" id="motivTxt" style="margin-top:4px">$\operatorname{sen}x$</div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 DIVISOR 5.1 -->
+<section class="slide divider tint" data-tr="wipe">
+  <div class="num">5.1</div>
+  <div class="cascade">
+    <div class="kicker">Subtema</div>
+    <h1>Teoría preliminar</h1>
+    <p class="muted">Antes de sumar ondas necesitamos una forma de medir “ángulos” entre funciones. La idea viene directo del álgebra de vectores.</p>
+  </div>
+</section>
+
+<!-- 5 PRODUCTO INTERNO -->
+<section class="slide" data-id="inner" data-tr="push">
+  <div class="kicker">5.1 · Producto interno</div>
+  <h2>De flechas a funciones</h2>
+  <div class="cols c2" style="gap:70px">
+    <div>
+      <span class="lbl">Vectores en ℝ³</span>
+      <svg width="400" height="190" viewBox="0 0 400 190" style="margin:6px 0 4px">
+        <line x1="60" y1="160" x2="300" y2="160" stroke="#1f4f8f" stroke-width="4" class="draw"/>
+        <polygon points="300,152 316,160 300,168" fill="#1f4f8f"/>
+        <line x1="60" y1="160" x2="60" y2="30" stroke="#c4421a" stroke-width="4" class="draw"/>
+        <polygon points="52,32 60,16 68,32" fill="#c4421a"/>
+        <path d="M60 140 H80 V160" fill="none" stroke="#6d6558" stroke-width="1.5"/>
+        <text x="320" y="166" font-family="Fraunces" font-size="24" font-style="italic" fill="#1f4f8f">u</text>
+        <text x="72" y="30" font-family="Fraunces" font-size="24" font-style="italic" fill="#c4421a">v</text>
+      </svg>
+      <p>$$\mathbf u\cdot\mathbf v=u_1v_1+u_2v_2+u_3v_3=\sum_{k} u_k v_k$$</p>
+      <p class="small">Si $\mathbf u\cdot\mathbf v=0$, los vectores son <b>ortogonales</b> (perpendiculares).</p>
+    </div>
+    <div class="rule-l">
+      <span class="lbl">Funciones en [a, b]</span>
+      <p class="small" style="margin-top:8px">Una función tiene “un componente por cada $x$”. La suma se vuelve integral:</p>
+      <div class="big">$$(f_1,f_2)=\int_a^b f_1(x)\,f_2(x)\,dx$$</div>
+      <p class="small">Cumple las mismas reglas que el producto punto:</p>
+      <ul class="small" style="padding-left:20px;margin:0">
+        <li>$(f_1,f_2)=(f_2,f_1)$</li>
+        <li>$(kf_1,f_2)=k(f_1,f_2)$</li>
+        <li>$(f,f)=0$ solo si $f=0$; en otro caso $(f,f)>0$</li>
+        <li>$(f_1+f_2,f_3)=(f_1,f_3)+(f_2,f_3)$</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 6 DEFINICIONES -->
+<section class="slide" data-tr="rise">
+  <div class="kicker">5.1 · Definiciones clave</div>
+  <div class="cols" style="grid-template-columns:1fr 1fr;gap:60px;margin-top:10px">
+    <div class="cascade">
+      <div><h3>Funciones ortogonales</h3><p class="small">$f_1$ y $f_2$ son ortogonales en $[a,b]$ si $\;(f_1,f_2)=\displaystyle\int_a^b f_1f_2\,dx=0.$</p></div>
+      <div><h3>Conjunto ortogonal</h3><p class="small">$\{\phi_0,\phi_1,\phi_2,\dots\}$ es ortogonal si cada par distinto lo es: $\;(\phi_m,\phi_n)=0,\ m\neq n.$</p></div>
+      <div><h3>Norma</h3><p class="small">El “tamaño” de una función: $\;\|\phi_n\|=\sqrt{(\phi_n,\phi_n)}=\sqrt{\displaystyle\int_a^b\phi_n^2\,dx}.$</p></div>
+      <div><h3>Conjunto ortonormal</h3><p class="small">Ortogonal y además $\|\phi_n\|=1$. Se obtiene dividiendo cada $\phi_n$ entre su norma.</p></div>
+    </div>
+    <div style="padding-top:40px">
+      <p style="font-family:Fraunces;font-size:34px;line-height:1.25;font-weight:400">Ortogonal <span class="acc">no</span> quiere decir que las gráficas se crucen en ángulo recto.</p>
+      <p class="muted" style="margin-top:20px">Quiere decir que el <b>área con signo</b> bajo el producto $f_1f_2$ es cero: lo que queda arriba del eje se cancela con lo que queda abajo.</p>
+      <p class="note">Zill también define el producto interno con una <b>función peso</b> $w(x)>0$: $\;(f_1,f_2)=\int_a^b w(x)f_1f_2\,dx$. Aparece en problemas de Sturm–Liouville; aquí usamos $w=1$.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 EJEMPLO 1 -->
+<section class="slide" data-id="ej1" data-tr="push">
+  <div class="kicker">5.1 · Ejemplo 1</div>
+  <h2 style="font-size:40px">¿Son ortogonales $f_1=x^2$ y $f_2=x^3$ en $[-1,1]$?</h2>
+  <div class="cols c-r" style="gap:46px">
+    <div>
+      <canvas id="cvEj1" data-w="470" data-h="330"></canvas>
+      <div class="legend"><span><i style="background:var(--blue)"></i>$x^2$</span><span><i style="background:var(--green)"></i>$x^3$</span><span><i style="background:var(--accent)"></i>$x^5=x^2\cdot x^3$</span></div>
+    </div>
+    <div class="steps">
+      <div class="step"><span class="lbl">Paso 1 · plantear el producto interno</span>$$(f_1,f_2)=\int_{-1}^{1}x^2\cdot x^3\,dx=\int_{-1}^{1}x^5\,dx$$</div>
+      <div class="step"><span class="lbl">Paso 2 · antiderivada</span>$$=\left.\frac{x^6}{6}\right|_{-1}^{1}$$</div>
+      <div class="step"><span class="lbl">Paso 3 · evaluar</span>$$=\frac{1}{6}-\frac{1}{6}=0$$</div>
+      <div class="step"><p><b class="acc">Sí son ortogonales.</b> <span class="small">$x^5$ es impar: el área sombreada a la izquierda cancela exactamente a la de la derecha.</span></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 EJEMPLO 2 -->
+<section class="slide" data-id="ej2" data-tr="rise">
+  <div class="kicker">5.1 · Ejemplo 2</div>
+  <h2 style="font-size:38px">El conjunto $\{1,\cos x,\cos 2x,\cos 3x,\dots\}$ es ortogonal en $[-\pi,\pi]$</h2>
+  <div class="cols c-l" style="gap:44px">
+    <div class="steps small">
+      <div class="step"><span class="lbl">Caso 1 · $\phi_0=1$ con $\phi_n=\cos nx$, $n\ge1$</span>$$\int_{-\pi}^{\pi}\cos nx\,dx=\frac1n\operatorname{sen}nx\Big|_{-\pi}^{\pi}=\frac1n\big[\operatorname{sen}n\pi-\operatorname{sen}(-n\pi)\big]=0$$</div>
+      <div class="step"><span class="lbl">Caso 2 · $\cos mx$ con $\cos nx$, $m\ne n$ (identidad producto–suma)</span>$$\int_{-\pi}^{\pi}\cos mx\cos nx\,dx=\frac12\int_{-\pi}^{\pi}\big[\cos(m-n)x+\cos(m+n)x\big]dx$$</div>
+      <div class="step">$$=\frac12\left[\frac{\operatorname{sen}(m-n)x}{m-n}+\frac{\operatorname{sen}(m+n)x}{m+n}\right]_{-\pi}^{\pi}=0$$<span class="muted">porque $\operatorname{sen}k\pi=0$ para todo entero $k$.</span></div>
+    </div>
+    <div>
+      <canvas id="cvEj2" data-w="440" data-h="250"></canvas>
+      <div class="ctrl" style="flex-wrap:wrap;gap:6px 14px">
+        <span>m</span><span class="seg" id="segM"></span>
+      </div>
+      <div class="ctrl" style="margin-top:4px;gap:14px"><span>n</span><span class="seg" id="segN"></span></div>
+      <div class="readout" id="ej2Out" style="margin-top:10px"></div>
+      <div class="cap">Prueba distintas parejas: solo cuando $m=n$ el área deja de ser cero.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 NORMAS -->
+<section class="slide" data-tr="push">
+  <div class="kicker">5.1 · Ejemplo 2 (continuación)</div>
+  <h2>Normas y conjunto ortonormal</h2>
+  <div class="cols c2" style="gap:60px">
+    <div class="steps">
+      <div class="step"><span class="lbl">Norma de φ₀ = 1</span>$$\|1\|^2=\int_{-\pi}^{\pi}1\,dx=2\pi\quad\Rightarrow\quad\|1\|=\sqrt{2\pi}$$</div>
+      <div class="step"><span class="lbl">Norma de φₙ = cos nx · usamos cos²θ = ½(1 + cos 2θ)</span>$$\|\cos nx\|^2=\int_{-\pi}^{\pi}\cos^2 nx\,dx=\frac12\int_{-\pi}^{\pi}\big[1+\cos 2nx\big]dx$$</div>
+      <div class="step">$$=\frac12\Big[x+\tfrac{1}{2n}\operatorname{sen}2nx\Big]_{-\pi}^{\pi}=\pi\quad\Rightarrow\quad\|\cos nx\|=\sqrt{\pi}$$</div>
+    </div>
+    <div class="step" style="padding-top:30px">
+      <span class="lbl">Dividiendo entre la norma</span>
+      <div class="big">$$\left\{\frac{1}{\sqrt{2\pi}},\ \frac{\cos x}{\sqrt{\pi}},\ \frac{\cos 2x}{\sqrt{\pi}},\ \dots\right\}$$</div>
+      <p class="small">es un conjunto <b>ortonormal</b> en $[-\pi,\pi]$.</p>
+      <p class="note">Estos dos números, $2\pi$ y $\pi$ (en general $2p$ y $p$), son exactamente los que aparecerán dividiendo en las fórmulas de los coeficientes de Fourier.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 10 SERIE GENERALIZADA -->
+<section class="slide" data-tr="rise">
+  <div class="kicker">5.1 · Serie de Fourier generalizada</div>
+  <h2>Escribir $f$ “en coordenadas” de un conjunto ortogonal</h2>
+  <div class="cols c2" style="gap:56px">
+    <div>
+      <p class="small muted">Con vectores: si $\mathbf e_1,\mathbf e_2,\mathbf e_3$ son ortogonales,</p>
+      <p>$$\mathbf v=c_1\mathbf e_1+c_2\mathbf e_2+c_3\mathbf e_3,\qquad c_k=\frac{\mathbf v\cdot\mathbf e_k}{\|\mathbf e_k\|^2}$$</p>
+      <p class="small muted" style="margin-top:22px">Con funciones, la misma idea con infinitos “ejes”:</p>
+      <div class="big">$$f(x)=\sum_{n=0}^{\infty}c_n\,\phi_n(x)$$</div>
+    </div>
+    <div class="steps small rule-l">
+      <div class="step"><span class="lbl">1 · multiplicar por φₘ e integrar</span>$$\int_a^b f\phi_m\,dx=\sum_{n}c_n\int_a^b\phi_n\phi_m\,dx$$</div>
+      <div class="step"><span class="lbl">2 · la ortogonalidad borra todo salvo n = m</span>$$\int_a^b f\phi_m\,dx=c_m\int_a^b\phi_m^2\,dx=c_m\|\phi_m\|^2$$</div>
+      <div class="step"><span class="lbl">3 · despejar</span><div class="big">$$c_n=\frac{\displaystyle\int_a^b f(x)\phi_n(x)\,dx}{\|\phi_n\|^2}$$</div></div>
+      <div class="step"><p>Si el conjunto es el <b>trigonométrico</b> $\{1,\cos\frac{n\pi x}{p},\operatorname{sen}\frac{n\pi x}{p}\}$ en $[-p,p]$, obtenemos la serie de Fourier. →</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 DIVISOR 5.2 -->
+<section class="slide divider dark" data-id="div52" data-tr="zoom">
+  <canvas id="cvDiv52" data-w="1280" data-h="720" style="position:absolute;inset:0;opacity:.5"></canvas>
+  <div class="num">5.2</div>
+  <div class="cascade" style="position:relative">
+    <div class="kicker">Subtema</div>
+    <h1>Series de Fourier</h1>
+    <p class="muted">El conjunto trigonométrico es ortogonal en $[-p,p]$. Usándolo como base, cualquier función “razonable” se reconstruye con senos y cosenos.</p>
+  </div>
+</section>
+
+<!-- 12 DEFINICIÓN -->
+<section class="slide" data-tr="push">
+  <div class="kicker">5.2 · Definición</div>
+  <h2>Serie de Fourier de $f$ en $(-p,p)$</h2>
+  <div class="formula-hero">$$f(x)=\frac{a_0}{2}+\sum_{n=1}^{\infty}\left(a_n\cos\frac{n\pi}{p}x+b_n\operatorname{sen}\frac{n\pi}{p}x\right)$$</div>
+  <div class="coef cascade">
+    <div><span class="lbl">término constante</span>$$a_0=\frac1p\int_{-p}^{p}f(x)\,dx$$</div>
+    <div><span class="lbl">cosenos</span>$$a_n=\frac1p\int_{-p}^{p}f(x)\cos\frac{n\pi}{p}x\,dx$$</div>
+    <div><span class="lbl">senos</span>$$b_n=\frac1p\int_{-p}^{p}f(x)\operatorname{sen}\frac{n\pi}{p}x\,dx$$</div>
+  </div>
+  <div class="cols c2" style="margin-top:26px;gap:50px">
+    <p class="small"><b>¿De dónde salen?</b> Son los $c_n=(f,\phi_n)/\|\phi_n\|^2$ de la serie generalizada, con $\|\cos\frac{n\pi x}{p}\|^2=\|\operatorname{sen}\frac{n\pi x}{p}\|^2=p$.</p>
+    <p class="small"><b>¿Por qué $a_0/2$?</b> Como $\|1\|^2=2p$, el término constante es $\frac{1}{2p}\int f$. Escribirlo como $a_0/2$ deja una sola fórmula para todos los $a_n$.</p>
+  </div>
+</section>
+
+<!-- 13 CONVERGENCIA -->
+<section class="slide" data-id="conv" data-tr="rise">
+  <div class="kicker">5.2 · Condiciones de convergencia</div>
+  <div class="cols c-l" style="gap:50px">
+    <div>
+      <h2 style="font-size:40px">¿A qué converge la serie?</h2>
+      <p class="small"><b>Teorema.</b> Sean $f$ y $f'$ continuas por tramos en $(-p,p)$, es decir, con a lo más un número finito de saltos finitos. Entonces la serie de Fourier:</p>
+      <ul class="small" style="padding-left:20px">
+        <li>converge a <b>$f(x)$</b> en todo punto donde $f$ es continua;</li>
+        <li>en un salto converge al <b class="acc">promedio</b> $\;\dfrac{f(x^+)+f(x^-)}{2}$.</li>
+      </ul>
+      <p class="small">Fuera de $(-p,p)$ la serie repite la gráfica: converge a la <b>extensión periódica</b> de $f$ con periodo $2p$.</p>
+    </div>
+    <div>
+      <canvas id="cvConv" data-w="500" data-h="300"></canvas>
+      <div class="cap">Extensión periódica de la función del siguiente ejemplo. Los puntos rojos marcan el valor al que converge la serie en cada salto: $(0+\pi)/2=\pi/2$.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 EJEMPLO 5.2 enunciado + a0 -->
+<section class="slide" data-id="ej3a" data-tr="push">
+  <div class="kicker">5.2 · Ejemplo 3 · Zill, ejemplo 1 de la sección de series de Fourier</div>
+  <div class="cols c-r" style="gap:50px">
+    <div>
+      <h2 style="font-size:36px">Desarrollar en serie de Fourier</h2>
+      <p>$$f(x)=\begin{cases}0, & -\pi\lt x\lt 0\\[2pt] \pi-x, & 0\le x\lt \pi\end{cases}$$</p>
+      <canvas id="cvEj3" data-w="440" data-h="250"></canvas>
+    </div>
+    <div class="steps">
+      <div class="step"><span class="lbl">Identificar p</span><p>El intervalo es $(-\pi,\pi)$, así que $p=\pi$ y $\frac{n\pi}{p}x=nx$.</p></div>
+      <div class="step"><span class="lbl">Separar la integral</span><p class="small">En $(-\pi,0)$ la función vale $0$; esa parte no aporta nada. Solo integramos en $(0,\pi)$.</p></div>
+      <div class="step"><span class="lbl">Paso 1 · calcular a₀</span>$$a_0=\frac1\pi\int_{-\pi}^{0}0\,dx+\frac1\pi\int_{0}^{\pi}(\pi-x)\,dx$$</div>
+      <div class="step">$$=\frac1\pi\left[\pi x-\frac{x^2}{2}\right]_0^{\pi}=\frac1\pi\cdot\frac{\pi^2}{2}=\boxed{\frac{\pi}{2}}$$</div>
+    </div>
+  </div>
+</section>
+
+<!-- 15 an -->
+<section class="slide" data-tr="rise">
+  <div class="kicker">5.2 · Ejemplo 3 · Paso 2</div>
+  <div class="cols" style="grid-template-columns:330px 1fr;gap:56px">
+    <div>
+      <h2 style="font-size:40px">Coeficientes $a_n$</h2>
+      <p class="small muted">Integración por partes:</p>
+      <p class="small">$u=\pi-x \qquad du=-dx$<br>$dv=\cos nx\,dx \quad v=\dfrac{\operatorname{sen}nx}{n}$</p>
+      <p class="note">Dato útil: $\operatorname{sen}n\pi=0$ y $\cos n\pi=(-1)^n$ para todo entero $n$.</p>
+    </div>
+    <div class="steps">
+      <div class="step">$$a_n=\frac1\pi\int_0^{\pi}(\pi-x)\cos nx\,dx$$</div>
+      <div class="step">$$=\frac1\pi\left[\left.(\pi-x)\frac{\operatorname{sen}nx}{n}\right|_0^{\pi}+\frac1n\int_0^{\pi}\operatorname{sen}nx\,dx\right]$$</div>
+      <div class="step">$$=\frac1\pi\left[\,0+\frac1n\left(-\frac{\cos nx}{n}\right)\Big|_0^{\pi}\right]=\frac{-\cos n\pi+1}{n^2\pi}$$</div>
+      <div class="step">$$a_n=\boxed{\frac{1-(-1)^n}{n^2\pi}}$$
+        <table class="tbl" style="margin-top:4px"><tr><th>n</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr><tr><th>aₙ</th><td>$\frac{2}{\pi}$</td><td>0</td><td>$\frac{2}{9\pi}$</td><td>0</td><td>$\frac{2}{25\pi}$</td></tr></table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 bn -->
+<section class="slide" data-tr="push">
+  <div class="kicker">5.2 · Ejemplo 3 · Paso 3</div>
+  <div class="cols" style="grid-template-columns:1fr 330px;gap:56px">
+    <div class="steps">
+      <div class="step">$$b_n=\frac1\pi\int_0^{\pi}(\pi-x)\operatorname{sen}nx\,dx$$</div>
+      <div class="step">$$=\frac1\pi\left[\left.-(\pi-x)\frac{\cos nx}{n}\right|_0^{\pi}-\frac1n\int_0^{\pi}\cos nx\,dx\right]$$</div>
+      <div class="step">$$=\frac1\pi\left[\Big(0+\frac{\pi}{n}\Big)-\frac{1}{n^2}\operatorname{sen}nx\Big|_0^{\pi}\right]=\frac1\pi\cdot\frac{\pi}{n}$$</div>
+      <div class="step">$$b_n=\boxed{\frac1n}$$</div>
+    </div>
+    <div>
+      <h2 style="font-size:40px">Coeficientes $b_n$</h2>
+      <p class="small muted">Otra vez por partes:</p>
+      <p class="small">$u=\pi-x \qquad du=-dx$<br>$dv=\operatorname{sen}nx\,dx \quad v=-\dfrac{\cos nx}{n}$</p>
+      <p class="note">Ojo con los signos: en $x=\pi$ el factor $(\pi-x)$ se anula; en $x=0$ queda $-\pi\cdot\frac{1}{n}$, y al restar el límite inferior se vuelve $+\frac{\pi}{n}$.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 17 RESULTADO -->
+<section class="slide" data-id="ej3res" data-tr="zoom">
+  <div class="kicker">5.2 · Ejemplo 3 · Resultado</div>
+  <p style="font-size:26px;margin:0 0 4px">$$f(x)=\frac{\pi}{4}+\sum_{n=1}^{\infty}\left\{\frac{1-(-1)^n}{n^2\pi}\cos nx+\frac1n\operatorname{sen}nx\right\}$$</p>
+  <canvas id="cvEj3res" data-w="1110" data-h="360"></canvas>
+  <div class="ctrl"><span>términos N =</span><input type="range" id="rgEj3" min="1" max="60" value="1"><span id="lbEj3" style="min-width:40px">1</span><span class="muted tiny">usa el control o las teclas + / −</span></div>
+  <div class="legend" style="margin-top:6px"><span><i style="background:#b9b0a0"></i>extensión periódica de f</span><span><i style="background:var(--accent)"></i>suma parcial $S_N(x)$</span></div>
+</section>
+
+<!-- 18 CONSECUENCIA -->
+<section class="slide tint" data-id="pi2" data-tr="rise">
+  <div class="kicker">5.2 · Un regalo del ejemplo</div>
+  <div class="cols c2" style="gap:56px">
+    <div class="steps">
+      <div class="step"><span class="lbl">En x = 0 hay un salto</span><p class="small">$f(0^-)=0$ y $f(0^+)=\pi$, así que la serie converge a $\dfrac{0+\pi}{2}=\dfrac{\pi}{2}$.</p></div>
+      <div class="step"><span class="lbl">Sustituir x = 0 (los senos valen 0)</span>$$\frac{\pi}{2}=\frac{\pi}{4}+\frac{2}{\pi}\left(1+\frac{1}{3^2}+\frac{1}{5^2}+\cdots\right)$$</div>
+      <div class="step"><span class="lbl">Despejar</span><div class="big">$$\frac{\pi^2}{8}=1+\frac{1}{3^2}+\frac{1}{5^2}+\frac{1}{7^2}+\cdots$$</div></div>
+    </div>
+    <div class="step">
+      <canvas id="cvPi2" data-w="500" data-h="330"></canvas>
+      <div class="readout" id="pi2Out"></div>
+      <div class="cap">Sumas parciales de $\sum 1/(2k-1)^2$ acercándose a $\pi^2/8\approx1.2337$.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 19 DIVISOR 5.3 -->
+<section class="slide divider" data-tr="wipe">
+  <div class="num">5.3</div>
+  <div class="cascade">
+    <div class="kicker">Subtema</div>
+    <h1>Series de cosenos, de senos y de medio intervalo</h1>
+    <p class="muted">Si aprovechamos la simetría de $f$, la mitad de los coeficientes son cero sin calcular nada.</p>
+  </div>
+</section>
+
+<!-- 20 PAR E IMPAR -->
+<section class="slide" data-id="parity" data-tr="push">
+  <div class="kicker">5.3 · Funciones pares e impares</div>
+  <div class="cols c2" style="gap:60px">
+    <div>
+      <h3>Par: $f(-x)=f(x)$</h3>
+      <canvas id="cvPar" data-w="480" data-h="200"></canvas>
+      <p class="small">Simétrica respecto al eje $y$. Ejemplos: $x^2$, $\cos x$, $|x|$.</p>
+      <p class="small">$$\int_{-a}^{a}f\,dx=2\int_0^a f\,dx$$</p>
+    </div>
+    <div>
+      <h3>Impar: $f(-x)=-f(x)$</h3>
+      <canvas id="cvImpar" data-w="480" data-h="200"></canvas>
+      <p class="small">Simétrica respecto al origen. Ejemplos: $x^3$, $\operatorname{sen}x$, $x$.</p>
+      <p class="small">$$\int_{-a}^{a}f\,dx=0$$</p>
+    </div>
+  </div>
+  <p class="small" style="margin-top:4px"><b>Productos:</b> par × par = par &nbsp;·&nbsp; impar × impar = par &nbsp;·&nbsp; par × impar = <span class="acc">impar</span>. Por eso, si $f$ es par, $f\operatorname{sen}$ es impar y su integral se anula.</p>
+</section>
+
+<!-- 21 FÓRMULAS COS/SEN -->
+<section class="slide" data-tr="rise">
+  <div class="kicker">5.3 · Series de cosenos y de senos</div>
+  <h2>La simetría elimina la mitad del trabajo</h2>
+  <div class="cols c2" style="gap:0">
+    <div style="padding-right:46px" class="step shown">
+      <h3 class="blu">Si $f$ es par en $(-p,p)$</h3>
+      <p class="small muted">$b_n=0$. Queda una <b>serie de cosenos</b>:</p>
+      $$f(x)=\frac{a_0}{2}+\sum_{n=1}^{\infty}a_n\cos\frac{n\pi}{p}x$$
+      $$a_0=\frac2p\int_0^{p}f\,dx\qquad a_n=\frac2p\int_0^{p}f\cos\frac{n\pi}{p}x\,dx$$
+    </div>
+    <div class="rule-l step">
+      <h3 class="acc">Si $f$ es impar en $(-p,p)$</h3>
+      <p class="small muted">$a_0=a_n=0$. Queda una <b>serie de senos</b>:</p>
+      $$f(x)=\sum_{n=1}^{\infty}b_n\operatorname{sen}\frac{n\pi}{p}x$$
+      $$b_n=\frac2p\int_0^{p}f\operatorname{sen}\frac{n\pi}{p}x\,dx$$
+    </div>
+  </div>
+  <p class="note step" style="margin-top:20px">Fíjate que ahora se integra solo de $0$ a $p$ y aparece un factor $2$: es la propiedad $\int_{-p}^{p}(\text{par})=2\int_0^p(\text{par})$.</p>
+</section>
+
+<!-- 22 EJEMPLO 4 -->
+<section class="slide" data-id="ej4" data-tr="push">
+  <div class="kicker">5.3 · Ejemplo 4 · serie de senos</div>
+  <h2 style="font-size:38px">Desarrollar $f(x)=x$ en $-2\lt x\lt 2$</h2>
+  <div class="cols c-l" style="gap:46px">
+    <div class="steps small">
+      <div class="step"><span class="lbl">Observación</span><p>$f(-x)=-x=-f(x)$: es <b>impar</b> con $p=2$. Entonces $a_0=a_n=0$.</p></div>
+      <div class="step"><span class="lbl">Fórmula de bₙ · partes con u = x, dv = sen(nπx/2)dx</span>$$b_n=\frac22\int_0^{2}x\operatorname{sen}\frac{n\pi}{2}x\,dx=\left[-\frac{2x}{n\pi}\cos\frac{n\pi}{2}x\right]_0^2+\frac{2}{n\pi}\int_0^2\cos\frac{n\pi}{2}x\,dx$$</div>
+      <div class="step">$$=-\frac{4\cos n\pi}{n\pi}+\frac{4}{n^2\pi^2}\operatorname{sen}\frac{n\pi}{2}x\Big|_0^2=-\frac{4(-1)^n}{n\pi}+0=\boxed{\frac{4(-1)^{n+1}}{n\pi}}$$</div>
+      <div class="step"><span class="lbl">Resultado</span>$$f(x)=\frac{4}{\pi}\sum_{n=1}^{\infty}\frac{(-1)^{n+1}}{n}\operatorname{sen}\frac{n\pi}{2}x$$</div>
+    </div>
+    <div class="step">
+      <canvas id="cvEj4" data-w="440" data-h="280"></canvas>
+      <div class="ctrl"><span>N =</span><input type="range" id="rgEj4" min="1" max="60" value="5" style="width:200px"><span id="lbEj4">5</span></div>
+      <div class="cap">Diente de sierra de periodo 4. En $x=\pm2$ la serie vale $0$, el promedio de $2$ y $-2$.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 23 GIBBS -->
+<section class="slide dark" data-id="gibbs" data-tr="zoom">
+  <div class="kicker">5.3 · Fenómeno de Gibbs</div>
+  <div class="cols" style="grid-template-columns:1fr 360px;gap:46px">
+    <div>
+      <canvas id="cvGibbs" data-w="700" data-h="420"></canvas>
+    </div>
+    <div style="padding-top:10px">
+      <h2 style="font-size:40px">El “cuerno” que no desaparece</h2>
+      <p class="small">Onda cuadrada: $f=-1$ en $(-\pi,0)$, $f=1$ en $(0,\pi)$. Su serie es</p>
+      <p class="small">$$f(x)=\frac{2}{\pi}\sum_{n=1}^{\infty}\frac{1-(-1)^n}{n}\operatorname{sen}nx$$</p>
+      <p class="small">Al aumentar $N$ la suma se pega a la función, pero junto a cada salto siempre sobresale cerca de un <b class="acc">9 %</b> del tamaño del salto. El pico solo se hace más angosto.</p>
+      <div class="readout" id="gibbsOut" style="margin-top:16px;line-height:1.7"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 24 MEDIO INTERVALO -->
+<section class="slide" data-id="half" data-tr="rise">
+  <div class="kicker">5.3 · Desarrollos en medio intervalo</div>
+  <div class="cols" style="grid-template-columns:400px 1fr;gap:46px">
+    <div>
+      <h2 style="font-size:40px">¿Y si $f$ solo existe en $(0,L)$?</h2>
+      <p class="small">Nosotros decidimos cómo “completarla” en $(-L,0)$. Cada elección produce una serie distinta, y todas valen $f$ en $(0,L)$:</p>
+      <p class="small"><b class="blu">Reflejo par</b> → serie de cosenos, $p=L$.</p>
+      <p class="small"><b class="acc">Reflejo impar</b> → serie de senos, $p=L$.</p>
+      <p class="small"><b class="grn">Copia periódica</b> → serie completa con periodo $L$, es decir $p=L/2$.</p>
+    </div>
+    <div>
+      <div class="ctrl" style="margin:0 0 8px"><span class="seg" id="segHalf"><button data-k="par" class="on">reflejo par</button><button data-k="impar">reflejo impar</button><button data-k="per">copia periódica</button></span></div>
+      <canvas id="cvHalf" data-w="680" data-h="380"></canvas>
+      <div class="cap">Trazo grueso: $f(x)=x^2$ en $(0,L)$, la parte que nos dan. Trazo delgado: la extensión que elegimos.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 25 EJEMPLO 5 COSENOS -->
+<section class="slide" data-tr="push">
+  <div class="kicker">5.3 · Ejemplo 5 · $f(x)=x^2$, $0\lt x\lt L$</div>
+  <h2 style="font-size:40px">(a) Serie de cosenos <span class="muted" style="font-size:24px">extensión par, $p=L$</span></h2>
+  <div class="cols c-l" style="gap:50px">
+    <div class="steps">
+      <div class="step"><span class="lbl">Paso 1 · a₀</span>$$a_0=\frac2L\int_0^L x^2\,dx=\frac2L\cdot\frac{L^3}{3}=\frac{2L^2}{3}$$</div>
+      <div class="step"><span class="lbl">Paso 2 · aₙ (partes dos veces)</span>$$a_n=\frac2L\int_0^L x^2\cos\frac{n\pi}{L}x\,dx$$</div>
+      <div class="step">$$=\frac2L\left[\frac{Lx^2}{n\pi}\operatorname{sen}\tfrac{n\pi x}{L}+\frac{2L^2x}{n^2\pi^2}\cos\tfrac{n\pi x}{L}-\frac{2L^3}{n^3\pi^3}\operatorname{sen}\tfrac{n\pi x}{L}\right]_0^L$$</div>
+      <div class="step">$$=\frac2L\cdot\frac{2L^3(-1)^n}{n^2\pi^2}=\boxed{\frac{4L^2(-1)^n}{n^2\pi^2}}$$</div>
+    </div>
+    <div class="step" style="padding-top:20px">
+      <span class="lbl">Método tabular (derivar · integrar)</span>
+      <table class="tbl" style="margin:8px 0 18px">
+        <tr><th>signo</th><th>u y derivadas</th><th>dv e integrales</th></tr>
+        <tr><td>+</td><td>$x^2$</td><td>$\cos kx$</td></tr>
+        <tr><td>−</td><td>$2x$</td><td>$\frac1k\operatorname{sen}kx$</td></tr>
+        <tr><td>+</td><td>$2$</td><td>$-\frac1{k^2}\cos kx$</td></tr>
+        <tr><td></td><td>$0$</td><td>$-\frac1{k^3}\operatorname{sen}kx$</td></tr>
+      </table>
+      <span class="lbl">Resultado</span>
+      <p>$$x^2=\frac{L^2}{3}+\frac{4L^2}{\pi^2}\sum_{n=1}^{\infty}\frac{(-1)^n}{n^2}\cos\frac{n\pi}{L}x$$</p>
+    </div>
+  </div>
+</section>
+
+<!-- 26 EJEMPLO 5 SENOS + COMPLETA -->
+<section class="slide" data-tr="rise">
+  <div class="kicker">5.3 · Ejemplo 5 (continuación)</div>
+  <div class="cols c2" style="gap:56px">
+    <div>
+      <h2 style="font-size:36px">(b) Serie de senos <span class="muted" style="font-size:22px">extensión impar</span></h2>
+      <div class="steps small">
+        <div class="step">$$b_n=\frac2L\int_0^Lx^2\operatorname{sen}\frac{n\pi}{L}x\,dx$$</div>
+        <div class="step">$$=\frac2L\left[-\frac{Lx^2}{n\pi}\cos\tfrac{n\pi x}{L}+\frac{2L^2x}{n^2\pi^2}\operatorname{sen}\tfrac{n\pi x}{L}+\frac{2L^3}{n^3\pi^3}\cos\tfrac{n\pi x}{L}\right]_0^L$$</div>
+        <div class="step">$$b_n=\frac{2L^2(-1)^{n+1}}{n\pi}+\frac{4L^2}{n^3\pi^3}\big[(-1)^n-1\big]$$</div>
+        <div class="step">$$x^2=\sum_{n=1}^{\infty}b_n\operatorname{sen}\frac{n\pi}{L}x$$</div>
+      </div>
+    </div>
+    <div class="rule-l">
+      <h2 style="font-size:36px">(c) Serie completa <span class="muted" style="font-size:22px">$p=L/2$</span></h2>
+      <div class="steps small">
+        <div class="step"><p>Ahora $\frac{n\pi}{p}x=\frac{2n\pi}{L}x$ y se integra en $(0,L)$ con factor $\frac1p=\frac2L$:</p>$$a_0=\frac2L\int_0^Lx^2dx=\frac{2L^2}{3}$$</div>
+        <div class="step">$$a_n=\frac2L\int_0^Lx^2\cos\frac{2n\pi}{L}x\,dx=\frac{L^2}{n^2\pi^2}$$$$b_n=\frac2L\int_0^Lx^2\operatorname{sen}\frac{2n\pi}{L}x\,dx=-\frac{L^2}{n\pi}$$</div>
+        <div class="step">$$x^2=\frac{L^2}{3}+\sum_{n=1}^{\infty}\left\{\frac{L^2}{n^2\pi^2}\cos\frac{2n\pi}{L}x-\frac{L^2}{n\pi}\operatorname{sen}\frac{2n\pi}{L}x\right\}$$</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 27 COMPARACIÓN -->
+<section class="slide" data-id="cmp" data-tr="zoom">
+  <div class="kicker">5.3 · Ejemplo 5 · Las tres series lado a lado ($L=1$)</div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:6px">
+    <div><h3 class="blu" style="font-size:24px">Cosenos</h3><canvas id="cvC1" data-w="350" data-h="250"></canvas><p class="tiny muted">Coeficientes $\sim 1/n^2$: converge rápido, la extensión no tiene saltos.</p></div>
+    <div><h3 class="acc" style="font-size:24px">Senos</h3><canvas id="cvC2" data-w="350" data-h="250"></canvas><p class="tiny muted">Coeficientes $\sim 1/n$: salto en $x=\pm L$, aparece Gibbs.</p></div>
+    <div><h3 class="grn" style="font-size:24px">Completa</h3><canvas id="cvC3" data-w="350" data-h="250"></canvas><p class="tiny muted">Periodo $L$: salta en $x=0,\pm L$ y converge a $L^2/2$ ahí.</p></div>
+  </div>
+  <div class="ctrl" style="justify-content:center;margin-top:10px"><span>N =</span><input type="range" id="rgCmp" min="1" max="40" value="3"><span id="lbCmp">3</span></div>
+  <p class="small" style="text-align:center;margin-top:10px">Las tres representan a $x^2$ en $(0,L)$; solo difieren fuera de ese intervalo.</p>
+</section>
+
+<!-- 28 APLICACIÓN -->
+<section class="slide dark" data-id="heat" data-tr="push">
+  <div class="kicker">¿Para qué sirve en ecuaciones diferenciales?</div>
+  <div class="cols" style="grid-template-columns:1fr 1fr;gap:50px">
+    <div>
+      <h2 style="font-size:42px">El problema original de Fourier: el calor</h2>
+      <p class="small">Una barra de longitud $L$ con extremos a $0^\circ$ y temperatura inicial $f(x)$ cumple la ecuación de calor</p>
+      <p>$$\frac{\partial u}{\partial t}=k\frac{\partial^2u}{\partial x^2},\quad u(0,t)=u(L,t)=0$$</p>
+      <p class="small">Separando variables, la solución es una <b>serie de senos de medio intervalo</b>:</p>
+      <p>$$u(x,t)=\sum_{n=1}^{\infty}b_n\,e^{-k(n\pi/L)^2t}\operatorname{sen}\frac{n\pi}{L}x$$</p>
+      <p class="small muted">Los $b_n$ son los de la sección 5.3 aplicados a $f$. Las armónicas altas se apagan primero.</p>
+    </div>
+    <div>
+      <canvas id="cvHeat" data-w="520" data-h="330"></canvas>
+      <div class="readout" id="heatOut" style="margin-top:6px"></div>
+      <div class="cap" style="color:#a69d8c">Temperatura inicial uniforme $f(x)=1$, con 60 términos de la serie. La onda cuadrada se suaviza hasta parecer un solo seno.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 29 RESUMEN -->
+<section class="slide tint" data-tr="rise">
+  <div class="kicker">Resumen</div>
+  <h2>Lo que hay que llevarse</h2>
+  <table class="tbl" style="width:100%;font-size:19px;margin-top:10px">
+    <tr><th style="text-align:left">Caso</th><th>Serie</th><th>Coeficientes</th></tr>
+    <tr><td style="text-align:left"><b>Conjunto ortogonal</b></td><td>$\sum c_n\phi_n$</td><td>$c_n=\dfrac{(f,\phi_n)}{\|\phi_n\|^2}$</td></tr>
+    <tr><td style="text-align:left"><b>Fourier</b> en $(-p,p)$</td><td>$\frac{a_0}{2}+\sum a_n\cos\frac{n\pi x}{p}+b_n\operatorname{sen}\frac{n\pi x}{p}$</td><td>$\frac1p\int_{-p}^{p}f\cdot(1,\cos,\operatorname{sen})$</td></tr>
+    <tr><td style="text-align:left"><b>f par</b> · cosenos</td><td>$\frac{a_0}{2}+\sum a_n\cos\frac{n\pi x}{p}$</td><td>$\frac2p\int_0^p f\cdot(1,\cos)$</td></tr>
+    <tr><td style="text-align:left"><b>f impar</b> · senos</td><td>$\sum b_n\operatorname{sen}\frac{n\pi x}{p}$</td><td>$\frac2p\int_0^p f\operatorname{sen}$</td></tr>
+    <tr><td style="text-align:left"><b>Medio intervalo</b> $(0,L)$</td><td>par → cosenos · impar → senos</td><td>usar $p=L$ (o $p=L/2$ para la completa)</td></tr>
+  </table>
+  <p class="small" style="margin-top:22px">En los saltos la serie converge al <b>promedio</b> de los límites laterales, y cerca de ellos aparece el fenómeno de Gibbs.</p>
+</section>
+
+<!-- 30 REFERENCIAS -->
+<section class="slide" data-tr="push">
+  <div class="kicker">Fuentes</div>
+  <h2>Referencias</h2>
+  <ol class="refs">
+    <li>Zill, D. G. (2018). <em>Ecuaciones diferenciales con problemas de valores en la frontera</em> (9.ª ed., versión métrica). Cengage Learning. Capítulo “Funciones ortogonales y series de Fourier”, secciones de funciones ortogonales, series de Fourier y series de cosenos y senos. <span class="muted">Fuente principal.</span></li>
+    <li>Kreyszig, E. (2011). <em>Advanced Engineering Mathematics</em> (10th ed.). Wiley. Cap. 11, <em>Fourier Analysis</em>.</li>
+    <li>Boyce, W. E. y DiPrima, R. C. (2010). <em>Ecuaciones diferenciales y problemas con valores en la frontera</em> (5.ª ed.). Limusa Wiley. Cap. 10.</li>
+    <li>Fourier, J. (1822). <em>Théorie analytique de la chaleur</em>. Firmin Didot, París.</li>
+  </ol>
+  <p class="tiny muted">Retrato de Fourier: Wikimedia Commons (dominio público). Gráficas y animaciones generadas en el navegador a partir de las fórmulas mostradas.</p>
+</section>
+
+<!-- 31 CIERRE -->
+<section class="slide dark" data-id="end" data-tr="zoom">
+  <canvas id="cvEnd" data-w="1280" data-h="720" style="position:absolute;inset:0"></canvas>
+  <div style="position:absolute;left:84px;bottom:90px" class="cascade">
+    <h1 style="font-size:110px;font-weight:800">¿Preguntas?</h1>
+    <p class="muted" style="font-size:22px;margin-top:14px">Los círculos giran a frecuencias $1,2,3,\dots$ con radios $\frac{2}{n}$: es la serie del diente de sierra dibujándose sola.</p>
+  </div>
+</section>
+
+<div id="bar"></div>
+<div id="count"></div>
+</div>
+<div id="hint">← → para avanzar · F para pantalla completa</div>
+
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<script>
+/* =================== Motor de diapositivas =================== */
+const deck = document.getElementById('deck');
+const slides = [...document.querySelectorAll('.slide')];
+let cur = 0;
+const hooks = {};
+const PI = Math.PI;
+
+function fit(){
+  const s = Math.min(innerWidth/1280, innerHeight/720);
+  deck.style.transform = `translate(-50%,-50%) scale(${s})`;
+}
+addEventListener('resize', fit); fit();
+
+function stepsOf(i){ return [...slides[i].querySelectorAll('.step:not(.shown-init)')]; }
+slides.forEach(s=>s.querySelectorAll('.step.shown').forEach(e=>e.classList.add('shown-init')));
+
+function markCurrent(i){
+  const st = stepsOf(i);
+  st.forEach(e=>e.classList.remove('current'));
+  const shown = st.filter(e=>e.classList.contains('shown'));
+  if(shown.length) shown[shown.length-1].classList.add('current');
+}
+
+function go(n, dir, revealAll){
+  if(n<0 || n>=slides.length || n===cur) return;
+  const old = slides[cur], nu = slides[n];
+  const tr = nu.dataset.tr || 'rise';
+  slides.forEach(s=>{ s.className = s.className.replace(/\b(in|out)-\w+\b|\bback\b|\bleaving\b/g,'').trim(); });
+  old.classList.remove('active');
+  old.style.setProperty('--d', dir);
+  nu.style.setProperty('--d', dir);
+  old.classList.add('leaving','out-'+tr);
+  nu.classList.add('active','in-'+tr);
+  if(dir<0) nu.classList.add('back');
+  // pasos
+  stepsOf(n).forEach(e=>e.classList.toggle('shown', !!revealAll));
+  markCurrent(n);
+  const oid = old.dataset.id, nid = nu.dataset.id;
+  if(oid && hooks[oid] && hooks[oid].leave) hooks[oid].leave();
+  cur = n;
+  if(nid && hooks[nid] && hooks[nid].enter) hooks[nid].enter(revealAll);
+  setTimeout(()=>{ old.classList.remove('leaving','out-'+tr); }, 850);
+  hud();
+  history.replaceState(null,'','#'+(n+1));
+}
+
+function next(){
+  const hidden = stepsOf(cur).filter(e=>!e.classList.contains('shown'));
+  if(hidden.length){ hidden[0].classList.add('shown'); markCurrent(cur); const id=slides[cur].dataset.id; if(id&&hooks[id]&&hooks[id].step) hooks[id].step(); return; }
+  go(cur+1, 1, false);
+}
+function prev(){
+  const shown = stepsOf(cur).filter(e=>e.classList.contains('shown'));
+  if(shown.length){ shown[shown.length-1].classList.remove('shown'); markCurrent(cur); return; }
+  go(cur-1, -1, true);
+}
+function hud(){
+  document.getElementById('bar').style.width = ((cur+1)/slides.length*100)+'%';
+  document.getElementById('count').textContent = String(cur+1).padStart(2,'0')+' / '+slides.length;
+}
+function toggleFS(){
+  const d=document, el=d.documentElement;
+  if(!(d.fullscreenElement||d.webkitFullscreenElement)){ (el.requestFullscreen||el.webkitRequestFullscreen).call(el); }
+  else { (d.exitFullscreen||d.webkitExitFullscreen).call(d); }
+}
+addEventListener('keydown', e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey) return;
+  const k = e.key;
+  if(['ArrowRight','ArrowDown','PageDown',' '].includes(k)){ e.preventDefault(); next(); }
+  else if(['ArrowLeft','ArrowUp','PageUp'].includes(k)){ e.preventDefault(); prev(); }
+  else if(k==='f'||k==='F'){ e.preventDefault(); toggleFS(); }
+  else if(k==='Home'){ go(0,-1,false); }
+  else if(k==='End'){ go(slides.length-1,1,false); }
+  else if(k==='+'||k==='='||k==='-'||k==='_'){
+    const r = slides[cur].querySelector('input[type=range]');
+    if(r){ r.value = +r.value + ((k==='+'||k==='=')?1:-1); r.dispatchEvent(new Event('input')); }
+  }
+}, true);
+// los controles no deben robar las flechas
+document.querySelectorAll('input,button').forEach(el=>{
+  el.addEventListener('pointerup', ()=>setTimeout(()=>el.blur(),0));
+  el.addEventListener('keydown', e=>{ if(e.key.startsWith('Arrow')) e.preventDefault(); });
+});
+// toque / swipe
+let tx=null;
+addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+addEventListener('touchend',e=>{ if(tx===null) return; const dx=e.changedTouches[0].clientX-tx; if(Math.abs(dx)>50) (dx<0?next:prev)(); tx=null; });
+setTimeout(()=>document.getElementById('hint').classList.add('gone'), 5000);
+
+/* =================== Utilidades de dibujo =================== */
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = {ink:css('--ink'), muted:css('--muted'), rule:css('--rule'), acc:css('--accent'), blue:css('--blue'), green:css('--green'), gold:css('--gold'), dink:css('--dark-ink')};
+const ease = t => t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+function tween(dur, fn, done){
+  let start=null, alive=true;
+  function f(ts){ if(!alive) return; if(start===null) start=ts; const t=Math.min(1,(ts-start)/dur); fn(ease(t),t); if(t<1) requestAnimationFrame(f); else if(done) done(); }
+  requestAnimationFrame(f); return ()=>{alive=false};
+}
+function loop(fn){ let alive=true, t0=null; function f(ts){ if(!alive) return; if(t0===null) t0=ts; fn((ts-t0)/1000); requestAnimationFrame(f);} requestAnimationFrame(f); return ()=>{alive=false}; }
+const per = (x,p) => ((x+p)%(2*p)+2*p)%(2*p)-p; // reduce x a (-p,p]
+
+function setupCanvas(cv){
+  const w=+cv.dataset.w, h=+cv.dataset.h, r=2;
+  cv.width=w*r; cv.height=h*r; cv.style.width=w+'px'; cv.style.height=h+'px';
+  const ctx=cv.getContext('2d'); ctx.setTransform(r,0,0,r,0,0);
+  return {ctx,w,h};
+}
+
+function Plot(id, o){
+  const cv=document.getElementById(id); const {ctx,w,h}=setupCanvas(cv);
+  const pad=o.pad||{l:34,r:14,t:14,b:28};
+  const P={ctx,w,h,o};
+  const dark = o.dark;
+  P.X = x => pad.l+(x-o.x0)/(o.x1-o.x0)*(w-pad.l-pad.r);
+  P.Y = y => h-pad.b-(y-o.y0)/(o.y1-o.y0)*(h-pad.t-pad.b);
+  P.clear = ()=>ctx.clearRect(0,0,w,h);
+  P.axes = ()=>{
+    const axisCol = dark?'#6b6457':C.muted, txt = dark?'#a69d8c':C.muted, grid = dark?'#2c2923':C.rule;
+    ctx.save(); ctx.lineWidth=1;
+    ctx.font='12px "JetBrains Mono", monospace'; ctx.fillStyle=txt; ctx.textAlign='center';
+    (o.xt||[]).forEach(([v,l])=>{ const X=P.X(v); ctx.strokeStyle=grid; ctx.setLineDash([2,4]); ctx.beginPath(); ctx.moveTo(X,pad.t); ctx.lineTo(X,h-pad.b); ctx.stroke(); ctx.setLineDash([]); ctx.fillText(l,X,h-pad.b+17); });
+    ctx.textAlign='right';
+    (o.yt||[]).forEach(([v,l])=>{ const Y=P.Y(v); ctx.strokeStyle=grid; ctx.setLineDash([2,4]); ctx.beginPath(); ctx.moveTo(pad.l,Y); ctx.lineTo(w-pad.r,Y); ctx.stroke(); ctx.setLineDash([]); ctx.fillText(l,pad.l-6,Y+4); });
+    ctx.strokeStyle=axisCol; ctx.lineWidth=1.3;
+    if(o.y0<=0&&o.y1>=0){ ctx.beginPath(); ctx.moveTo(pad.l,P.Y(0)); ctx.lineTo(w-pad.r,P.Y(0)); ctx.stroke(); }
+    if(o.x0<=0&&o.x1>=0){ ctx.beginPath(); ctx.moveTo(P.X(0),pad.t); ctx.lineTo(P.X(0),h-pad.b); ctx.stroke(); }
+    ctx.restore();
+  };
+  P.curve = (f, st={}, t=1, a=o.x0, b=o.x1)=>{
+    const n=st.n||900, end=a+(b-a)*t;
+    ctx.save(); ctx.strokeStyle=st.color||C.ink; ctx.lineWidth=st.width||2.2; ctx.lineJoin='round'; ctx.lineCap='round';
+    if(st.dash) ctx.setLineDash(st.dash); if(st.alpha!=null) ctx.globalAlpha=st.alpha;
+    ctx.beginPath(); let pen=false, py=null;
+    for(let i=0;i<=n;i++){
+      const x=a+(end-a)*i/n, y=f(x);
+      if(!isFinite(y)){pen=false;continue;}
+      const X=P.X(x), Y=P.Y(y);
+      if(!pen || (st.jumps!==false && Math.abs(Y-py)>(st.jumpPx||h*0.18))) ctx.moveTo(X,Y); else ctx.lineTo(X,Y);
+      pen=true; py=Y;
+    }
+    ctx.stroke(); ctx.restore();
+  };
+  P.area = (f, a, b, cp, cn, alpha=.28)=>{
+    ctx.save(); ctx.globalAlpha=alpha; const n=400;
+    for(let i=0;i<n;i++){
+      const x=a+(b-a)*i/n, x2=a+(b-a)*(i+1)/n, y=f((x+x2)/2);
+      ctx.fillStyle = y>=0?cp:cn;
+      ctx.fillRect(P.X(x), Math.min(P.Y(0),P.Y(y)), P.X(x2)-P.X(x)+.6, Math.abs(P.Y(y)-P.Y(0)));
+    }
+    ctx.restore();
+  };
+  P.dot = (x,y,col,r=4.5,hollow)=>{ ctx.save(); ctx.beginPath(); ctx.arc(P.X(x),P.Y(y),r,0,2*PI); if(hollow){ctx.fillStyle=dark?'#191713':css('--paper');ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke();} else {ctx.fillStyle=col;ctx.fill();} ctx.restore(); };
+  P.label = (x,y,s,col,align='left')=>{ ctx.save(); ctx.font='italic 17px Fraunces, serif'; ctx.fillStyle=col; ctx.textAlign=align; ctx.fillText(s,P.X(x),P.Y(y)); ctx.restore(); };
+  return P;
+}
+const piTicks = (k,step=1)=>{ const a=[]; for(let i=-k;i<=k;i+=step){ if(i===0) continue; a.push([i*PI, i===1?'π':i===-1?'−π':(i<0?'−':'')+Math.abs(i)+'π']); } return a; };
+
+/* =================== Escenas =================== */
+
+// --- Portada: epiciclos de onda cuadrada
+function epicycles(cvId, opts){
+  const cv=document.getElementById(cvId); const {ctx,w,h}=setupCanvas(cv);
+  const trail=[]; const cx=opts.cx, cy=opts.cy, R=opts.R;
+  return loop(t=>{
+    ctx.clearRect(0,0,w,h);
+    let x=cx, y=cy; const th=t*opts.speed;
+    ctx.lineWidth=1;
+    opts.terms.forEach(([n,a],i)=>{
+      const r=R*a, nx=x+r*Math.cos(n*th), ny=y-r*Math.sin(n*th);
+      ctx.strokeStyle='rgba(239,232,218,'+(0.28-i*0.015)+')'; ctx.beginPath(); ctx.arc(x,y,Math.abs(r),0,2*PI); ctx.stroke();
+      ctx.strokeStyle='rgba(239,232,218,.75)'; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(nx,ny); ctx.stroke();
+      x=nx; y=ny;
+    });
+    trail.unshift(y); if(trail.length>opts.len) trail.pop();
+    const wx=opts.wx;
+    ctx.strokeStyle='rgba(196,66,26,.5)'; ctx.setLineDash([3,4]); ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(wx,y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#c4421a'; ctx.beginPath(); ctx.arc(x,y,3.5,0,2*PI); ctx.fill();
+    ctx.strokeStyle='#e8673d'; ctx.lineWidth=2.4; ctx.beginPath();
+    trail.forEach((v,i)=>{ const X=wx+i*opts.dx; i?ctx.lineTo(X,v):ctx.moveTo(X,v); }); ctx.stroke();
+  });
+}
+let stopTitle=null;
+hooks.title={ enter(){ if(stopTitle) stopTitle(); stopTitle=epicycles('cvTitle',{cx:150,cy:280,R:120,speed:1.3,wx:330,dx:1.1,len:260,terms:[1,3,5,7,9,11,13].map(n=>[n,4/(n*PI)])}); }, leave(){ stopTitle&&stopTitle(); stopTitle=null; } };
+
+let stopEnd=null;
+hooks.end={ enter(){ if(stopEnd) stopEnd(); stopEnd=epicycles('cvEnd',{cx:760,cy:270,R:34,speed:1.0,wx:990,dx:1.2,len:240,terms:[1,2,3,4,5,6,7,8,9,10].map(n=>[n,(n%2?1:-1)*2/n])}); }, leave(){ stopEnd&&stopEnd(); stopEnd=null; } };
+
+// --- Motivación: armónicas que se suman
+let stopMotiv=null;
+hooks.motiv={ enter(){
+  const P=Plot('cvMotiv',{x0:-PI,x1:PI,y0:-1.4,y1:1.4,xt:piTicks(1),yt:[[1,'1'],[-1,'−1']]});
+  const txt=document.getElementById('motivTxt'); let lastK=-1;
+  const names=['\\operatorname{sen}x','+\\tfrac13\\operatorname{sen}3x','+\\tfrac15\\operatorname{sen}5x','+\\tfrac17\\operatorname{sen}7x','+\\tfrac19\\operatorname{sen}9x','+\\cdots'];
+  stopMotiv && stopMotiv();
+  stopMotiv=loop(t=>{
+    const cyc=t%11, k=Math.min(8,Math.floor(cyc/1.1)), frac=Math.min(1,(cyc%1.1)/0.6);
+    const S=(x,K)=>{let s=0; for(let j=0;j<K;j++){const n=2*j+1; s+=Math.sin(n*x)/n;} return s*4/PI;};
+    P.clear(); P.axes();
+    P.curve(x=>Math.sign(Math.sin(x)), {color:'#b9b0a0',width:1.5,dash:[5,5]});
+    for(let j=0;j<=k;j++){ const n=2*j+1; P.curve(x=>4/PI*Math.sin(n*x)/n,{color:C.blue,width:1,alpha:.35}); }
+    P.curve(x=>S(x,k)+ (4/PI)*Math.sin((2*k+1)*x)/(2*k+1)*frac, {color:C.acc,width:3});
+    if(k!==lastK && window.katex){ lastK=k; txt.innerHTML = katex.renderToString('\\tfrac{4}{\\pi}\\big('+names.slice(0,Math.min(k+1,5)).join('')+(k>=5?'+\\cdots':'')+'\\big)\\quad\\text{('+(k+1)+' términos)}'); }
+  });
+}, leave(){ stopMotiv&&stopMotiv(); stopMotiv=null; } };
+
+// --- Divisor 5.2: ondas tenues de fondo
+let stopDiv=null;
+hooks.div52={ enter(){ const cv=document.getElementById('cvDiv52'); const {ctx,w,h}=setupCanvas(cv);
+  stopDiv&&stopDiv(); stopDiv=loop(t=>{ ctx.clearRect(0,0,w,h);
+    for(let n=1;n<=7;n++){ ctx.strokeStyle=`rgba(196,66,26,${0.5-n*0.05})`; ctx.lineWidth=1.4; ctx.beginPath();
+      for(let X=0;X<=w;X+=4){ const Y=200+n*48+Math.sin(X/w*2*PI*n - t*0.6*n)*30/n*2; X?ctx.lineTo(X,Y):ctx.moveTo(X,Y);} ctx.stroke(); }
+  }); }, leave(){ stopDiv&&stopDiv(); stopDiv=null; } };
+
+// --- Ejemplo 1: x^2, x^3, x^5
+let stopEj1=null;
+hooks.ej1={ enter(){
+  const P=Plot('cvEj1',{x0:-1.15,x1:1.15,y0:-1.15,y1:1.15,xt:[[-1,'−1'],[1,'1'],[-.5,'−½'],[.5,'½']],yt:[[1,'1'],[-1,'−1']]});
+  stopEj1&&stopEj1();
+  stopEj1=tween(1800,e=>{ P.clear(); P.axes();
+    P.area(x=>x**5,-1,-1+2*e,C.acc,C.blue,.25);
+    P.curve(x=>x*x,{color:C.blue},e,-1,1); P.curve(x=>x**3,{color:C.green},e,-1,1); P.curve(x=>x**5,{color:C.acc,width:2.8},e,-1,1);
+    if(e>.99){ P.label(.55,.12,'+ área',C.acc); P.label(-.55,-.2,'− área',C.blue,'right'); }
+  });
+}, leave(){ stopEj1&&stopEj1(); } };
+
+// --- Ejemplo 2: cos mx cos nx interactivo
+(function(){
+  let m=2,n=3; const segM=document.getElementById('segM'), segN=document.getElementById('segN');
+  for(let i=0;i<=5;i++){ ['M','N'].forEach(K=>{ const b=document.createElement('button'); b.textContent=i; b.dataset.v=i; (K==='M'?segM:segN).appendChild(b); }); }
+  let anim=null;
+  function draw(){
+    [...segM.children].forEach(b=>b.classList.toggle('on',+b.dataset.v===m));
+    [...segN.children].forEach(b=>b.classList.toggle('on',+b.dataset.v===n));
+    const P=Plot('cvEj2',{x0:-PI,x1:PI,y0:-1.2,y1:1.2,xt:piTicks(1),yt:[[1,'1'],[-1,'−1']]});
+    const f=x=>Math.cos(m*x)*Math.cos(n*x);
+    let I=0; const N=2000; for(let i=0;i<N;i++){ const x=-PI+(i+.5)*2*PI/N; I+=f(x)*2*PI/N; }
+    anim&&anim(); anim=tween(700,e=>{ P.clear(); P.axes(); P.area(f,-PI,-PI+2*PI*e,C.acc,C.blue,.28); P.curve(f,{color:C.ink,width:2},e); });
+    const nm = (k)=> k===0?'1':(k===1?'cos x':`cos ${k}x`);
+    let val = Math.abs(I)<1e-9?'0':I.toFixed(4);
+    let exact = Math.abs(I)<1e-6?'= 0  → ortogonales':(Math.abs(I-2*PI)<1e-6?'= 2π  (norma² de 1)':'= π  (norma² de cos nx)');
+    document.getElementById('ej2Out').innerHTML = `∫ ${nm(m)} · ${nm(n)} dx ≈ ${val}<br><span class="acc">${exact}</span>`;
+  }
+  segM.addEventListener('click',e=>{ if(e.target.dataset.v!=null){ m=+e.target.dataset.v; draw(); }});
+  segN.addEventListener('click',e=>{ if(e.target.dataset.v!=null){ n=+e.target.dataset.v; draw(); }});
+  hooks.ej2={ enter: draw };
+})();
+
+// --- f del ejemplo 3
+const f3 = x => { const s=per(x,PI); return s<0?0:PI-s; };
+const S3 = (x,N)=>{ let s=PI/4; for(let n=1;n<=N;n++){ s+=(1-(-1)**n)/(n*n*PI)*Math.cos(n*x)+Math.sin(n*x)/n; } return s; };
+
+hooks.conv={ enter(){
+  const P=Plot('cvConv',{x0:-3*PI,x1:3*PI,y0:-.6,y1:3.8,xt:piTicks(3),yt:[[PI,'π'],[PI/2,'π/2']]});
+  tween(1600,e=>{ P.clear(); P.axes();
+    P.ctx.save(); P.ctx.fillStyle='rgba(196,66,26,.07)'; P.ctx.fillRect(P.X(-PI),P.Y(3.8),P.X(PI)-P.X(-PI),P.Y(-.6)-P.Y(3.8)); P.ctx.restore();
+    P.curve(f3,{color:C.ink,width:2.4},e);
+    if(e>.98){ [-2,0,2].forEach(k=>{ P.dot(k*PI,0,C.ink,4,true); P.dot(k*PI,PI,C.ink,4,true); P.dot(k*PI,PI/2,C.acc,5.5); }); P.label(-PI+.2,3.4,'(−π, π)',C.acc); }
+  });
+}};
+
+hooks.ej3a={ enter(){
+  const P=Plot('cvEj3',{x0:-PI-.3,x1:PI+.3,y0:-.5,y1:3.6,xt:piTicks(1),yt:[[PI,'π']]});
+  tween(1200,e=>{ P.clear(); P.axes(); P.curve(x=>x<0?0:PI-x,{color:C.ink,width:3},e,-PI,PI); if(e>.98){P.dot(0,PI,C.ink,4); P.dot(-PI,0,C.ink,4,true); P.dot(PI,0,C.ink,4,true);} });
+}};
+
+(function(){
+  const rg=document.getElementById('rgEj3'), lb=document.getElementById('lbEj3');
+  let P=null;
+  function draw(){ const N=+rg.value; lb.textContent=N;
+    P.clear(); P.axes(); P.curve(f3,{color:'#b9b0a0',width:2.5});
+    P.curve(x=>S3(x,N),{color:C.acc,width:2.4,n:1800,jumps:false}); }
+  rg.addEventListener('input',draw);
+  let stop=null;
+  hooks.ej3res={ enter(){
+    P=Plot('cvEj3res',{x0:-3*PI,x1:3*PI,y0:-.7,y1:3.9,xt:piTicks(3),yt:[[PI,'π'],[PI/2,'π/2']]});
+    rg.value=1; stop&&stop();
+    // animación inicial: N sube de 1 a 12
+    stop=tween(3200,(e)=>{ rg.value=Math.max(1,Math.round(1+11*e)); draw(); });
+  }, leave(){ stop&&stop(); } };
+})();
+
+// --- π²/8
+let stopPi=null;
+hooks.pi2={ step(){ const shown=slides[cur].querySelectorAll('.step.shown').length; if(shown>=4) run(); }, enter(all){ if(all) run(); } };
+function run(){
+  const P=Plot('cvPi2',{x0:0,x1:31,y0:.95,y1:1.27,xt:[[5,'5'],[10,'10'],[20,'20'],[30,'30']],yt:[[1,'1.00'],[PI*PI/8,'π²/8']],pad:{l:56,r:14,t:14,b:28}});
+  const out=document.getElementById('pi2Out');
+  stopPi&&stopPi();
+  stopPi=tween(3000,e=>{ const K=Math.max(1,Math.round(30*e)); P.clear(); P.axes();
+    P.ctx.save(); P.ctx.strokeStyle=C.acc; P.ctx.setLineDash([6,5]); P.ctx.beginPath(); P.ctx.moveTo(P.X(0),P.Y(PI*PI/8)); P.ctx.lineTo(P.X(31),P.Y(PI*PI/8)); P.ctx.stroke(); P.ctx.restore();
+    let s=0; for(let k=1;k<=K;k++){ s+=1/((2*k-1)**2); P.dot(k,s,C.blue,3.5); }
+    out.innerHTML=`k = ${K} &nbsp; suma = ${s.toFixed(5)} &nbsp; π²/8 = ${(PI*PI/8).toFixed(5)}`;
+  });
+}
+
+// --- Par / impar
+hooks.parity={ enter(){
+  const A=Plot('cvPar',{x0:-2*PI,x1:2*PI,y0:-1.4,y1:2.2,xt:piTicks(2),yt:[[1,'1']]});
+  const B=Plot('cvImpar',{x0:-2*PI,x1:2*PI,y0:-1.8,y1:1.8,xt:piTicks(2),yt:[[1,'1'],[-1,'−1']]});
+  const fx2=x=>(x/PI)**2*0.5;
+  tween(1600,e=>{
+    A.clear(); A.axes(); A.curve(Math.cos,{color:C.blue},1,0,2*PI); A.curve(fx2,{color:C.green},1,0,2*PI);
+    A.curve(x=>Math.cos(-x),{color:C.blue,dash:[1,0]},e,0,-2*PI); A.curve(x=>fx2(-x),{color:C.green},e,0,-2*PI);
+    B.clear(); B.axes(); B.curve(Math.sin,{color:C.acc},1,0,2*PI); B.curve(x=>(x/PI)**3*.2,{color:C.gold},1,0,2*PI);
+    B.curve(Math.sin,{color:C.acc},e,0,-2*PI); B.curve(x=>(x/PI)**3*.2,{color:C.gold},e,0,-2*PI);
+  });
+}};
+
+// --- Ejemplo 4
+(function(){
+  const rg=document.getElementById('rgEj4'), lb=document.getElementById('lbEj4'); let P=null;
+  const f=x=>per(x,2); const S=(x,N)=>{let s=0; for(let n=1;n<=N;n++) s+=((-1)**(n+1))/n*Math.sin(n*PI*x/2); return 4/PI*s;};
+  function draw(){ if(!P) return; const N=+rg.value; lb.textContent=N; P.clear(); P.axes(); P.curve(f,{color:'#b9b0a0',width:2.5}); P.curve(x=>S(x,N),{color:C.acc,width:2.2,n:1400,jumps:false}); [-2,2].forEach(k=>P.dot(k,0,C.acc,4.5)); }
+  rg.addEventListener('input',draw);
+  hooks.ej4={ enter(){ P=Plot('cvEj4',{x0:-6,x1:6,y0:-2.8,y1:2.8,xt:[[-4,'−4'],[-2,'−2'],[2,'2'],[4,'4']],yt:[[2,'2'],[-2,'−2']]}); draw(); } };
+})();
+
+// --- Gibbs (animación automática)
+let stopG=null;
+hooks.gibbs={ enter(){
+  const P=Plot('cvGibbs',{x0:-PI,x1:PI,y0:-1.45,y1:1.45,xt:piTicks(1).concat([[PI/2,'π/2'],[-PI/2,'−π/2']]),yt:[[1,'1'],[-1,'−1'],],dark:true});
+  const out=document.getElementById('gibbsOut');
+  const S=(x,N)=>{let s=0; for(let n=1;n<=N;n+=2) s+=Math.sin(n*x)/n; return 4/PI*s;};
+  stopG&&stopG();
+  stopG=loop(t=>{
+    const N = 1+2*Math.floor((t*4)%40); // 1..79
+    P.clear(); P.axes();
+    P.curve(x=>Math.sign(x),{color:'#6b6457',width:2});
+    P.curve(x=>S(x,N),{color:'#e8673d',width:2.4,n:1600,jumps:false});
+    let mx=0, xm=0; for(let i=1;i<=600;i++){ const x=i/600*PI/2; const v=S(x,N); if(v>mx){mx=v;xm=x;} }
+    P.dot(xm,mx,'#f3c44f',5);
+    out.innerHTML=`N = ${String(N).padStart(2,' ')} términos<br>pico = ${mx.toFixed(4)} &nbsp;(en x ≈ ${xm.toFixed(3)})<br><span style="color:#a69d8c">sobrepaso ≈ ${((mx-1)/2*100).toFixed(1)} % del salto</span>`;
+  });
+}, leave(){ stopG&&stopG(); stopG=null; } };
+
+// --- Medio intervalo
+(function(){
+  const seg=document.getElementById('segHalf'); let kind='par', P=null, stop=null;
+  const L=1;
+  const ext={ par:x=>{const s=per(x,L);return s*s;}, impar:x=>{const s=per(x,L);return Math.sign(s)*s*s;}, per:x=>{const s=((x%L)+L)%L;return s*s;} };
+  const col={par:C.blue,impar:C.acc,per:C.green};
+  function draw(){
+    [...seg.children].forEach(b=>b.classList.toggle('on',b.dataset.k===kind));
+    stop&&stop();
+    stop=tween(1300,e=>{ P.clear(); P.axes();
+      P.ctx.save(); P.ctx.fillStyle='rgba(0,0,0,.04)'; P.ctx.fillRect(P.X(0),P.Y(1.3),P.X(L)-P.X(0),P.Y(-1.3)-P.Y(1.3)); P.ctx.restore();
+      // reflejo en (-L,0) crece desde 0 hacia la izquierda
+      P.curve(ext[kind],{color:col[kind],width:2.2},e,0,-L);
+      // resto de periodos aparecen después
+      if(e>.5){ const t2=(e-.5)/.5; P.curve(ext[kind],{color:col[kind],width:1.6,alpha:.6},t2,L,3); P.curve(ext[kind],{color:col[kind],width:1.6,alpha:.6},t2,-L,-3); }
+      P.curve(x=>x*x,{color:C.ink,width:4},1,0,L);
+      P.label(.5,1.1,'f(x)=x²',C.ink,'center');
+    });
+  }
+  seg.addEventListener('click',e=>{ if(e.target.dataset.k){ kind=e.target.dataset.k; draw(); }});
+  hooks.half={ enter(){ P=Plot('cvHalf',{x0:-3,x1:3,y0:-1.3,y1:1.3,xt:[[-2,'−2L'],[-1,'−L'],[1,'L'],[2,'2L']],yt:[[1,'L²'],[-1,'−L²']]}); draw(); }, leave(){ stop&&stop(); } };
+})();
+
+// --- Comparación de las tres series
+(function(){
+  const rg=document.getElementById('rgCmp'), lb=document.getElementById('lbCmp'); let Ps=null;
+  const L=1;
+  const cosS=(x,N)=>{let s=L*L/3; for(let n=1;n<=N;n++) s+=4*L*L*((-1)**n)/(n*n*PI*PI)*Math.cos(n*PI*x/L); return s;};
+  const sinS=(x,N)=>{let s=0; for(let n=1;n<=N;n++){ const b=2*L*L*((-1)**(n+1))/(n*PI)+4*L*L*(((-1)**n)-1)/(n**3*PI**3); s+=b*Math.sin(n*PI*x/L);} return s;};
+  const fullS=(x,N)=>{let s=L*L/3; for(let n=1;n<=N;n++) s+=L*L/(n*n*PI*PI)*Math.cos(2*n*PI*x/L)-L*L/(n*PI)*Math.sin(2*n*PI*x/L); return s;};
+  const exts=[x=>{const s=per(x,L);return s*s;}, x=>{const s=per(x,L);return Math.sign(s)*s*s;}, x=>{const s=((x%L)+L)%L;return s*s;}];
+  const sums=[cosS,sinS,fullS], cols=[C.blue,C.acc,C.green];
+  function draw(){ if(!Ps) return; const N=+rg.value; lb.textContent=N;
+    Ps.forEach((P,i)=>{ P.clear(); P.axes(); P.ctx.save(); P.ctx.fillStyle='rgba(0,0,0,.045)'; P.ctx.fillRect(P.X(0),P.Y(1.35),P.X(1)-P.X(0),P.Y(-1.35)-P.Y(1.35)); P.ctx.restore();
+      P.curve(exts[i],{color:'#b9b0a0',width:2.2}); P.curve(x=>sums[i](x,N),{color:cols[i],width:2.2,n:1200,jumps:false}); });
+  }
+  rg.addEventListener('input',draw);
+  hooks.cmp={ enter(){ Ps=['cvC1','cvC2','cvC3'].map(id=>Plot(id,{x0:-2,x1:2,y0:-1.35,y1:1.35,xt:[[-1,'−L'],[1,'L']],yt:[[1,'L²'],[-1,'−L²']],pad:{l:40,r:8,t:10,b:24}})); draw(); } };
+})();
+
+// --- Ecuación de calor
+let stopH=null;
+hooks.heat={ enter(){
+  const P=Plot('cvHeat',{x0:-.05,x1:1.05,y0:-.08,y1:1.35,xt:[[.5,'L/2'],[1,'L']],yt:[[1,'1']],dark:true});
+  const out=document.getElementById('heatOut'); const k=1, L=1;
+  stopH&&stopH();
+  stopH=loop(t=>{
+    const tt=(t%7)/7, time=0.18*tt*tt;
+    const u=x=>{let s=0; for(let n=1;n<=59;n+=2) s+=4/(n*PI)*Math.exp(-k*(n*PI/L)**2*time)*Math.sin(n*PI*x/L); return s;};
+    P.clear(); P.axes();
+    // franja de color de temperatura
+    for(let i=0;i<200;i++){ const x=i/200, v=Math.max(0,Math.min(1,u(x+.0025))); P.ctx.fillStyle=`rgba(${200+55*v|0},${70+60*(1-v)|0},${30},${0.15+0.7*v})`; P.ctx.fillRect(P.X(x),P.Y(-.06),P.X(1/200)-P.X(0)+.5,10); }
+    P.curve(x=>x>0&&x<1?1:0,{color:'#6b6457',width:1.5,dash:[4,4]},1,0,1);
+    P.curve(u,{color:'#e8673d',width:3,n:500,jumps:false},1,0,1);
+    out.innerHTML=`k t = ${time.toFixed(4)}`;
+  });
+}, leave(){ stopH&&stopH(); stopH=null; } };
+
+/* =================== Inicio =================== */
+function start(){
+  if(window.renderMathInElement){
+    renderMathInElement(deck,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});
+  }
+  const n = Math.max(0, Math.min(slides.length-1, (parseInt(location.hash.slice(1))||1)-1));
+  cur = n; slides[n].classList.add('active'); stepsOf(n).forEach(e=>e.classList.remove('shown'));
+  hud(); const id=slides[n].dataset.id; if(id&&hooks[id]&&hooks[id].enter) hooks[id].enter(false);
+}
+addEventListener('load', ()=>{ document.fonts && document.fonts.ready ? document.fonts.ready.then(start) : start(); });
+</script>
+</body>
+</html>
